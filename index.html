@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>收多易大亨 - 全台據點爭霸</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --brand-orange: #F37021;
+            --brand-dark: #2d3436;
+            --bg-color: #f7f9fc;
+            --p1-color: #0984e3;
+            --p2-color: #d63031;
+            --shadow: 0 8px 16px rgba(0,0,0,0.1);
+            --sidebar-width: 220px;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* 佈局容器 */
+        .app-wrapper {
+            display: flex;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 左側選單 */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: white;
+            box-shadow: 4px 0 20px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            z-index: 50;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar-header {
+            padding: 25px 20px;
+            background: linear-gradient(135deg, var(--brand-orange), #ff9f43);
+            color: white;
+            font-weight: bold;
+            font-size: 1.2rem;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .sidebar-header img { height: 45px; margin-bottom: 10px; background: white; padding: 8px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+
+        .region-menu { padding: 20px; flex: 1; overflow-y: auto; }
+        .menu-title { font-size: 0.85rem; color: #b2bec3; margin-bottom: 15px; font-weight: bold; letter-spacing: 1px; }
+
+        .region-btn {
+            display: block; width: 100%; padding: 14px 15px; margin-bottom: 12px;
+            border: none; border-radius: 10px; background: #f1f2f6;
+            color: var(--brand-dark); font-size: 0.95rem; cursor: pointer;
+            text-align: left; transition: all 0.2s; position: relative;
+            font-weight: bold;
+        }
+        .region-btn:hover { background: #ffeaa7; transform: translateX(5px); }
+        .region-btn.active {
+            background: var(--brand-orange); color: white;
+            box-shadow: 0 8px 15px rgba(243, 112, 33, 0.3);
+        }
+        .region-btn.active::after { content: '📍'; position: absolute; right: 15px; }
+
+        /* 主遊戲區 */
+        .main-content {
+            flex: 1; display: flex; flex-direction: column; align-items: center;
+            justify-content: center; padding: 10px; position: relative;
+            background-image: radial-gradient(#dfe6e9 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        /* 玩家儀表板美化 */
+        .dashboard {
+            display: flex; width: 100%; max-width: 600px; gap: 15px; margin-bottom: 20px;
+        }
+
+        .player-card {
+            background: white; padding: 15px; border-radius: 16px; flex: 1;
+            box-shadow: var(--shadow); border-left: 6px solid #ccc; transition: all 0.3s;
+            display: flex; flex-direction: column; position: relative; overflow: hidden;
+        }
+        .player-card.active { transform: translateY(-5px); box-shadow: 0 12px 24px rgba(0,0,0,0.15); }
+        .p1-card.active { border-left-color: var(--p1-color); background: linear-gradient(to right, #fff, #f0f8ff); }
+        .p2-card.active { border-left-color: var(--p2-color); background: linear-gradient(to right, #fff, #fff0f0); }
+        
+        .p-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; color: #636e72; font-weight: bold;}
+        .p-money { font-size: 1.5rem; font-weight: 800; color: var(--brand-dark); margin: 8px 0; letter-spacing: -0.5px; }
+        .p-inventory { font-size: 0.8rem; background: #ffeaa7; color: #d35400; padding: 4px 10px; border-radius: 20px; font-weight: bold;}
+        .avatar-img { width: 36px; height: 36px; vertical-align: middle; margin-right: 8px; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.1)); }
+
+        /* 棋盤美化 */
+        .board-container {
+            position: relative;
+            width: 100%;
+            max-width: 550px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .board {
+            display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(6, 1fr);
+            gap: 6px; width: 100%; aspect-ratio: 1/1;
+            background-color: #dfe6e9; border: 8px solid white; border-radius: 20px;
+            position: relative; box-shadow: 0 20px 40px rgba(0,0,0,0.15); padding: 6px;
+        }
+
+        /* 格子樣式優化 */
+        .tile {
+            background-color: white; border-radius: 8px; display: flex; flex-direction: column;
+            align-items: center; position: relative; overflow: hidden; font-size: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05); transition: transform 0.2s;
+        }
+        .tile-header { width: 100%; height: 22%; border-bottom: 1px solid rgba(0,0,0,0.05); }
+        .tile-body { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; width:100%; text-align:center; padding: 2px; }
+        .tile-name { font-weight: 700; line-height: 1.2; color: #2d3436; margin-bottom: 2px; font-size: 10px; }
+        .tile-price { color: #636e72; font-size: 9px; font-family: monospace; background: #f1f2f6; padding: 1px 4px; border-radius: 4px; }
+        
+        .owner-indicator { position: absolute; bottom: 0; left: 0; right: 0; height: 0; transition: height 0.3s; }
+        .has-owner .owner-indicator { height: 5px; }
+        .level-stars { position: absolute; top: 24%; display: flex; gap: 1px; z-index: 2; }
+        .star { color: #f1c40f; font-size: 8px; text-shadow: 0 1px 1px rgba(0,0,0,0.2); }
+
+        /* 中心區域 */
+        .center-area {
+            grid-column: 2 / 6; grid-row: 2 / 6; background: rgba(255,255,255,0.95);
+            border-radius: 12px;
+            display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+            padding: 10px; position: relative;
+        }
+        .center-logo { width: 120px; margin-bottom: 10px; }
+        
+        .control-btn {
+            background: var(--brand-orange); color: white; border: none; padding: 12px 40px;
+            font-size: 1.1rem; border-radius: 50px; cursor: pointer; 
+            box-shadow: 0 4px 15px rgba(243, 112, 33, 0.4);
+            font-weight: bold; transition: all 0.2s; outline: none; margin-top: 10px;
+        }
+        .control-btn:active { transform: scale(0.95); box-shadow: none; }
+        .control-btn:disabled { background: #b2bec3; box-shadow: none; cursor: not-allowed; }
+
+        /* 右側骰子結果顯示區 */
+        .dice-notification {
+            position: absolute;
+            right: -20px;
+            top: 40%;
+            transform: translateY(-50%) translateX(20px);
+            background: white;
+            padding: 15px 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            text-align: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 4px solid var(--brand-orange);
+        }
+        .dice-notification.show { opacity: 1; transform: translateY(-50%) translateX(0); }
+        .dice-val { font-size: 3rem; margin: 0; line-height: 1; }
+        .dice-label { font-size: 0.8rem; color: #888; font-weight: bold; margin-top: 5px; }
+
+        /* 訊息紀錄 */
+        .log-box {
+            width: 100%; height: 60px; overflow-y: auto; background: #f1f2f6;
+            border-radius: 8px; margin-top: 15px; padding: 8px; font-size: 0.75rem;
+            text-align: left; color: #636e72;
+        }
+        .log-entry { margin-bottom: 4px; border-bottom: 1px solid #dfe6e9; padding-bottom: 2px; }
+
+        /* 貓頭鷹棋子 */
+        .token {
+            width: 35px; height: 35px; position: absolute; z-index: 10;
+            background-size: contain; background-repeat: no-repeat; background-position: center;
+            filter: drop-shadow(0 4px 3px rgba(0,0,0,0.3));
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .token.p0 { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M20,30 Q20,10 50,10 Q80,10 80,30 L80,80 Q80,90 50,90 Q20,90 20,80 Z' fill='%230984e3'/%3E%3Cpath d='M20,30 Q10,10 30,25' fill='none' stroke='%2374b9ff' stroke-width='5'/%3E%3Cpath d='M80,30 Q90,10 70,25' fill='none' stroke='%2374b9ff' stroke-width='5'/%3E%3Ccircle cx='35' cy='45' r='12' fill='white'/%3E%3Ccircle cx='65' cy='45' r='12' fill='white'/%3E%3Ccircle cx='35' cy='45' r='5' fill='black'/%3E%3Ccircle cx='65' cy='45' r='5' fill='black'/%3E%3Cpath d='M45,55 L55,55 L50,65 Z' fill='%23f1c40f'/%3E%3C/svg%3E"); }
+        .token.p1 { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M20,30 Q20,10 50,10 Q80,10 80,30 L80,80 Q80,90 50,90 Q20,90 20,80 Z' fill='%23d63031'/%3E%3Cpath d='M20,30 Q10,10 30,25' fill='none' stroke='%23ff7675' stroke-width='5'/%3E%3Cpath d='M80,30 Q90,10 70,25' fill='none' stroke='%23ff7675' stroke-width='5'/%3E%3Ccircle cx='35' cy='45' r='12' fill='white'/%3E%3Ccircle cx='65' cy='45' r='12' fill='white'/%3E%3Ccircle cx='35' cy='45' r='5' fill='black'/%3E%3Ccircle cx='65' cy='45' r='5' fill='black'/%3E%3Cpath d='M45,55 L55,55 L50,65 Z' fill='%23f1c40f'/%3E%3C/svg%3E"); }
+
+        /* 彈窗 */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(45, 52, 54, 0.7); display: none; justify-content: center; align-items: center; z-index: 200; backdrop-filter: blur(5px);
+        }
+        .modal {
+            background: white; padding: 30px; border-radius: 20px; width: 85%; max-width: 360px;
+            text-align: center; box-shadow: 0 25px 50px rgba(0,0,0,0.3); animation: popIn 0.3s;
+        }
+        @keyframes popIn { from{transform:scale(0.8);opacity:0} to{transform:scale(1);opacity:1} }
+        
+        .modal h3 { margin: 0 0 15px 0; color: var(--brand-orange); font-size: 1.4rem; }
+        .modal-content { margin-bottom: 25px; font-size: 1rem; color: #636e72; line-height: 1.6; }
+        .modal-btn { padding: 12px 24px; border-radius: 10px; border: none; font-weight: bold; cursor: pointer; margin: 5px; font-size: 0.95rem; }
+        .btn-primary { background: var(--brand-orange); color: white; }
+        .btn-secondary { background: #dfe6e9; color: #636e72; }
+        .btn-win { background: #00b894; color: white; width: 100%; }
+        .btn-loss { background: #d63031; color: white; width: 100%; }
+        .coupon-box { background: #ffeaa7; border: 2px dashed #fdcb6e; padding: 12px; margin: 15px 0; font-family: monospace; font-weight: bold; font-size: 1.3rem; color: #d35400; }
+
+        .mobile-toggle { display: none; position: absolute; top: 15px; left: 15px; z-index: 101; background: white; border: none; padding: 10px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+
+        @media (max-width: 768px) {
+            .app-wrapper { flex-direction: column; }
+            .sidebar { position: fixed; top: 0; left: 0; height: 100%; transform: translateX(-100%); width: 260px; }
+            .sidebar.open { transform: translateX(0); }
+            .mobile-toggle { display: block; }
+            .main-content { height: 100vh; padding-top: 60px; }
+            .board { max-height: 90vw; }
+            .dice-notification { right: 0; top: 10%; transform: none; width: 80px; padding: 10px; opacity: 0; transition: opacity 0.3s; }
+            .dice-notification.show { opacity: 1; }
+            .dice-val { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <button class="mobile-toggle" onclick="toggleSidebar()">☰ 切換區域</button>
+
+    <div class="app-wrapper">
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <img src="https://www.storeasy.com.tw/images/logo.png" alt="Storeasy">
+                <span>全台據點爭霸</span>
+            </div>
+            <div class="region-menu">
+                <div class="menu-title">選擇戰場 (點擊切換)</div>
+                <button class="region-btn active" onclick="switchRegion('all', this)">🇹🇼 全台精選 (混和)</button>
+                <button class="region-btn" onclick="switchRegion('north', this)">🏙️ 北部都會區</button>
+                <button class="region-btn" onclick="switchRegion('taozhumiao', this)">🚄 桃竹苗生活圈</button>
+                <button class="region-btn" onclick="switchRegion('south', this)">☀️ 中南部核心區</button>
+            </div>
+        </nav>
+
+        <main class="main-content">
+            <div class="dashboard">
+                <div class="player-card p1-card active" id="p0-card">
+                    <div class="p-header">
+                        <span><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M20,30 Q20,10 50,10 Q80,10 80,30 L80,80 Q80,90 50,90 Q20,90 20,80 Z' fill='%230984e3'/%3E%3Cpath d='M20,30 Q10,10 30,25' fill='none' stroke='%2374b9ff' stroke-width='5'/%3E%3Cpath d='M80,30 Q90,10 70,25' fill='none' stroke='%2374b9ff' stroke-width='5'/%3E%3Ccircle cx='35' cy='45' r='12' fill='white'/%3E%3Ccircle cx='65' cy='45' r='12' fill='white'/%3E%3Ccircle cx='35' cy='45' r='5' fill='black'/%3E%3Ccircle cx='65' cy='45' r='5' fill='black'/%3E%3Cpath d='M45,55 L55,55 L50,65 Z' fill='%23f1c40f'/%3E%3C/svg%3E" class="avatar-img"> 玩家 (你)</span>
+                        <span class="p-inventory">🎟️ <span id="p0-coupon">0</span></span>
+                    </div>
+                    <div class="p-money" id="p0-money">$20,000</div>
+                </div>
+                <div class="player-card p2-card" id="p1-card">
+                    <div class="p-header">
+                        <span><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M20,30 Q20,10 50,10 Q80,10 80,30 L80,80 Q80,90 50,90 Q20,90 20,80 Z' fill='%23d63031'/%3E%3Cpath d='M20,30 Q10,10 30,25' fill='none' stroke='%23ff7675' stroke-width='5'/%3E%3Cpath d='M80,30 Q90,10 70,25' fill='none' stroke='%23ff7675' stroke-width='5'/%3E%3Ccircle cx='35' cy='45' r='12' fill='white'/%3E%3Ccircle cx='65' cy='45' r='12' fill='white'/%3E%3Ccircle cx='35' cy='45' r='5' fill='black'/%3E%3Ccircle cx='65' cy='45' r='5' fill='black'/%3E%3Cpath d='M45,55 L55,55 L50,65 Z' fill='%23f1c40f'/%3E%3C/svg%3E" class="avatar-img"> 收多易</span>
+                        <span class="p-inventory">🎟️ <span id="p1-coupon">0</span></span>
+                    </div>
+                    <div class="p-money" id="p1-money">$20,000</div>
+                </div>
+            </div>
+
+            <div class="board-container">
+                <div class="board" id="board">
+                    <div class="center-area">
+                        <img src="https://www.storeasy.com.tw/images/logo.png" alt="Logo" class="center-logo">
+                        <div style="font-weight:bold; margin-bottom:5px; color:#636e72;" id="region-display">全台混戰</div>
+                        <button class="control-btn" id="roll-btn" onclick="playTurn()">擲骰子</button>
+                        <div class="log-box" id="log"><div>歡迎挑戰收多易貓頭鷹！</div></div>
+                    </div>
+                </div>
+                
+                <!-- 骰子結果浮動通知 (放在右側) -->
+                <div class="dice-notification" id="dice-notification">
+                    <div class="dice-val" id="dice-val">🎲</div>
+                    <div class="dice-label" id="dice-label">點數</div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal">
+            <h3 id="modal-title">標題</h3>
+            <div class="modal-content" id="modal-msg">內容</div>
+            <div class="modal-actions" id="modal-actions"></div>
+        </div>
+    </div>
+
+    <script>
+        const WINNER_LINK = "https://www.storeasy.com.tw/contact-us";
+        const LOSER_LINK = "https://www.storeasy.com.tw/storageblog/recycle-electronics-for-renting-self-storage";
+        const DISCOUNT_CODE = "rent5%off";
+        const GO_MONEY = 2000; 
+        const COMPUTER_DEATH_TURN = 30;
+
+        // 顏色定義 (美化版)
+        const Colors = {
+            red: "linear-gradient(to right, #ff7675, #d63031)",
+            blue: "linear-gradient(to right, #74b9ff, #0984e3)",
+            green: "linear-gradient(to right, #55efc4, #00b894)",
+            purple: "linear-gradient(to right, #a29bfe, #6c5ce7)",
+            orange: "linear-gradient(to right, #ffeaa7, #fdcb6e)",
+            gray: "#dfe6e9"
+        };
+
+        // ====== 1. 資料庫更新 (使用您提供的完整列表) ======
+        // 為了讓價格有差異，我寫了隨機價格生成器
+        // 北部偏貴 (2000-4000), 桃竹苗中等 (1500-2500), 中南部親民 (1000-2000)
+        
+        const RAW_DATA = {
+            north: [
+                "文山萬慶倉庫", "忠孝東二號倉庫", "仁愛二號倉庫", "南門倉庫", "台北車站倉庫", 
+                "南港興華倉庫", "南港北流倉庫", "南港車站倉庫", "內湖家樂福倉庫", "天母圓環倉庫", 
+                "文山興隆倉庫", "政大倉庫", "新生南倉庫", "松山倉庫", "東湖二號倉庫", "東湖倉庫", 
+                "天母廣場倉庫", "士林劍潭倉庫", "天母德行倉庫", "仁愛圓環倉庫", "延吉倉庫", 
+                "中山倉庫", "民生松江倉庫", "南東倉庫", "西藏倉庫", "新莊民安倉庫", "海洋都心倉庫", 
+                "蘆洲家樂福倉庫", "新店民族倉庫", "永和倉庫", "土城金城倉庫", "淡水竹圍倉庫", 
+                "新店倉庫", "板橋府中倉庫", "中和威力倉庫", "三重光復倉庫", "三重湯城倉庫", 
+                "中和好市多倉庫", "中和立德倉庫", "中和二號倉庫", "中和環球倉庫", "新莊昌隆倉庫", "基隆北站倉庫"
+            ],
+            taozhumiao: [
+                "桃園經國倉庫", "桃園中壢倉庫", "桃園中正倉庫", "桃園春日倉庫", 
+                "桃園新富倉庫", "桃園南崁倉庫", "新竹中華倉庫"
+            ],
+            south: [
+                "台中豐原倉庫", "台中中港倉庫", "台中青海倉庫", "台中英士倉庫", "台中文心倉庫", 
+                "台南民生倉庫", "台南安平倉庫", "高雄復興倉庫", "苓雅中正一倉庫", "高雄九如倉庫", "高雄博愛倉庫"
+            ]
+        };
+
+        // 產生帶有屬性的據點物件
+        function generateProperties(list, minPrice, maxPrice, color) {
+            return list.map(name => ({
+                name: name.replace('倉庫', '').replace('桃園','').replace('台中','').replace('高雄','').replace('台南',''), // 簡化顯示名稱
+                fullName: name,
+                price: Math.floor(Math.random() * ((maxPrice - minPrice)/100 + 1)) * 100 + minPrice,
+                color: color
+            }));
+        }
+
+        const POOLS = {
+            north: generateProperties(RAW_DATA.north, 2000, 3800, Colors.red),
+            taozhumiao: generateProperties(RAW_DATA.taozhumiao, 1500, 2500, Colors.green),
+            south: generateProperties(RAW_DATA.south, 1000, 2000, Colors.blue),
+            all: [] // 混合池
+        };
+        POOLS.all = [...POOLS.north, ...POOLS.taozhumiao, ...POOLS.south];
+
+        const GRID_MAP = [
+            {r:1, c:1}, {r:1, c:2}, {r:1, c:3}, {r:1, c:4}, {r:1, c:5}, {r:1, c:6},
+            {r:2, c:6}, {r:3, c:6}, {r:4, c:6}, {r:5, c:6},
+            {r:6, c:6}, {r:6, c:5}, {r:6, c:4}, {r:6, c:3}, {r:6, c:2}, {r:6, c:1},
+            {r:5, c:1}, {r:4, c:1}, {r:3, c:1}, {r:2, c:1}
+        ];
+
+        let currentLocations = [];
+        let players = [];
+        let turn = 0;
+        let isAnimating = false;
+        let turnCounter = 0;
+
+        function checkBankruptcy(p) {
+            if (p.money < 0) {
+                gameOver();
+                return true; 
+            }
+            return false;
+        }
+
+        // ====== 隨機選取 14 個據點填滿地圖 ======
+        function getRandomSubarray(arr, size) {
+            let shuffled = arr.slice(0), i = arr.length, temp, index;
+            while (i--) {
+                index = Math.floor(Math.random() * (i + 1));
+                temp = shuffled[index];
+                shuffled[index] = shuffled[i];
+                shuffled[i] = temp;
+            }
+            // 如果數量不夠，就重複填充
+            if(size > arr.length) {
+                let result = [];
+                while(result.length < size) {
+                    result = result.concat(shuffled);
+                }
+                return result.slice(0, size);
+            }
+            return shuffled.slice(0, size);
+        }
+
+        function switchRegion(regionKey, btnEl) {
+            document.querySelectorAll('.region-btn').forEach(b => b.classList.remove('active'));
+            if(btnEl) btnEl.classList.add('active');
+            
+            const titles = {all: "全台混戰", north: "北部都會區", taozhumiao: "桃竹苗生活圈", south: "中南部核心區"};
+            document.getElementById('region-display').innerText = titles[regionKey];
+
+            // 隨機選取 14 個地產 (20格 - 6個功能格)
+            const selectedProps = getRandomSubarray(POOLS[regionKey], 14);
+            
+            currentLocations = new Array(20).fill(null);
+
+            // 固定功能格
+            currentLocations[0] = { name: "起點", type: "start", price: 0, color: Colors.gray };
+            currentLocations[3] = { name: "機會", type: "chance", price: 0, color: Colors.orange };
+            currentLocations[8] = { name: "命運", type: "chance", price: 0, color: Colors.orange };
+            currentLocations[10] = { name: "休息站", type: "parking", price: 0, color: Colors.gray };
+            currentLocations[15] = { name: "門禁遺失", type: "jail", price: 0, color: "#636e72" };
+            // 第18格再加一個機會增加變數
+            currentLocations[18] = { name: "機會", type: "chance", price: 0, color: Colors.orange };
+
+            let propIdx = 0;
+            for(let i=0; i<20; i++) {
+                if(!currentLocations[i]) {
+                    let prop = selectedProps[propIdx];
+                    currentLocations[i] = { 
+                        name: prop.name, 
+                        type: "prop", 
+                        price: prop.price, 
+                        color: prop.color, 
+                        owner: null, 
+                        level: 1 
+                    };
+                    propIdx++;
+                }
+            }
+            resetGame();
+            if(window.innerWidth <= 768) toggleSidebar();
+        }
+
+        function resetGame() {
+            const boardEl = document.getElementById('board');
+            const center = boardEl.querySelector('.center-area');
+            boardEl.innerHTML = '';
+            boardEl.appendChild(center);
+
+            currentLocations.forEach((loc, idx) => {
+                const div = document.createElement('div');
+                div.className = `tile ${loc.type}`;
+                div.style.gridRow = GRID_MAP[idx].r;
+                div.style.gridColumn = GRID_MAP[idx].c;
+                div.id = `tile-${idx}`;
+                
+                let icon = "";
+                if(loc.type==='prop') icon = "🏢"; if(loc.type==='start') icon = "🏁";
+                if(loc.type==='chance') icon = "❓"; if(loc.type==='jail') icon = "🔒"; if(loc.type==='parking') icon = "☕";
+
+                let content = (loc.type === 'prop') ? `
+                    <div class="tile-header" style="background:${loc.color}"></div>
+                    <div class="level-stars" id="stars-${idx}"></div>
+                    <div class="tile-body">
+                        <div class="tile-name">${loc.name}</div>
+                        <div class="tile-price">$${loc.price}</div>
+                    </div>
+                    <div class="owner-indicator" id="owner-${idx}"></div>
+                ` : `
+                    <div class="tile-header" style="background:${loc.color}; height:15%;"></div>
+                    <div class="tile-body"><div style="font-size:16px;">${icon}</div><div class="tile-name">${loc.name}</div></div>
+                `;
+                div.innerHTML = content;
+                boardEl.appendChild(div);
+            });
+
+            players = [
+                { id: 0, name: "玩家", color: "var(--p1-color)", pos: 0, money: 20000, coupon: 1, jailed: 0, el: null },
+                { id: 1, name: "收多易", color: "var(--p2-color)", pos: 0, money: 20000, coupon: 0, jailed: 0, el: null }
+            ];
+            turn = 0;
+            turnCounter = 0;
+            isAnimating = false;
+            
+            players.forEach(p => {
+                const token = document.createElement('div');
+                token.className = `token p${p.id}`;
+                boardEl.appendChild(token);
+                p.el = token;
+                updateTokenPos(p);
+            });
+
+            updateUI(players[0]); updateUI(players[1]);
+            document.getElementById('roll-btn').disabled = false;
+            document.getElementById('roll-btn').innerText = "擲骰子";
+            document.getElementById('log').innerHTML = "<div>地圖已更新，遊戲開始！</div>";
+        }
+
+        function updateTokenPos(p) {
+            const map = GRID_MAP[p.pos];
+            const offset = p.id === 0 ? -12 : 5; 
+            const step = 100/6;
+            p.el.style.top = `calc(${(map.r - 1) * step + (step/2)}% + ${offset}px)`;
+            p.el.style.left = `calc(${(map.c - 1) * step + (step/2)}% + ${offset}px)`;
+        }
+
+        function updateUI(p) {
+            document.getElementById(`p${p.id}-money`).innerText = `$${p.money.toLocaleString()}`;
+            document.getElementById(`p${p.id}-coupon`).innerText = p.coupon;
+            document.getElementById(`p0-card`).classList.toggle('active', turn===0);
+            document.getElementById(`p1-card`).classList.toggle('active', turn===1);
+        }
+
+        function log(msg) {
+            const box = document.getElementById('log');
+            box.innerHTML = `<div class="log-entry">> ${msg}</div>` + box.innerHTML;
+        }
+
+        // ====== 3. 骰子動畫與位置 (顯示在右側) ======
+        function showDiceResult(dice, player) {
+            const noti = document.getElementById('dice-notification');
+            const valEl = document.getElementById('dice-val');
+            const labelEl = document.getElementById('dice-label');
+            
+            valEl.innerText = ['⚀','⚁','⚂','⚃','⚄','⚅'][dice-1];
+            labelEl.innerText = `${player.name} 擲出 ${dice}`;
+            noti.style.borderColor = player.id === 0 ? '#0984e3' : '#d63031';
+            
+            noti.classList.add('show');
+            setTimeout(() => noti.classList.remove('show'), 1500);
+        }
+
+        function playTurn() {
+            if(isAnimating) return;
+            const p = players[turn];
+            
+            // AI 自殺機制
+            if(p.id === 1) {
+                turnCounter++;
+                if(turnCounter === COMPUTER_DEATH_TURN) {
+                    p.money = -5000; updateUI(p); gameOver(); return;
+                }
+            }
+
+            isAnimating = true;
+            document.getElementById('roll-btn').disabled = true;
+            if(p.jailed > 0) {
+                log(`${p.name} 補辦門禁卡中...`);
+                p.jailed--; endTurn(); return;
+            }
+
+            const dice = Math.floor(Math.random() * 6) + 1;
+            // 呼叫右側顯示
+            showDiceResult(dice, p);
+
+            let steps = dice;
+            const interval = setInterval(() => {
+                p.pos = (p.pos + 1) % 20;
+                if(p.pos === 0) {
+                    p.money += GO_MONEY;
+                    log(`${p.name} 經過起點 +$${GO_MONEY}`);
+                    updateUI(p);
+                }
+                updateTokenPos(p);
+                steps--;
+                if(steps === 0) {
+                    clearInterval(interval);
+                    handleLanding(p);
+                }
+            }, 200);
+        }
+
+        function handleLanding(p) {
+            const loc = currentLocations[p.pos];
+            const tile = document.getElementById(`tile-${p.pos}`);
+            tile.style.transform = "scale(0.95)";
+            setTimeout(() => tile.style.transform = "scale(1)", 150);
+            
+            if(loc.type === 'prop') {
+                if(loc.owner === null) askToBuy(p, loc);
+                else if(loc.owner === p.id) askToUpgrade(p, loc);
+                else payRent(p, loc);
+            } else if(loc.type === 'chance') {
+                handleChance(p);
+            } else if(loc.type === 'jail') {
+                log(`${p.name} 門禁卡遺失，暫停一回`);
+                p.jailed = 1; endTurn();
+            } else {
+                endTurn();
+            }
+        }
+
+        function askToBuy(p, loc) {
+            if(p.id === 1) {
+                if(p.money >= loc.price) buyProperty(p, loc, (p.coupon > 0 && loc.price > 2000));
+                else endTurn();
+            } else {
+                showModal(`📍 抵達 ${loc.name}`, `售價: <b style="color:var(--brand-orange)">$${loc.price}</b>`, [
+                    { text: "放棄", class: "btn-secondary", onclick: "closeModal(); endTurn();" },
+                    { text: "承租", class: "btn-primary", onclick: `closeModal(); buyProperty(players[0], currentLocations[${p.pos}], false);` },
+                    (p.coupon>0 ? { text: "用券8折", class: "btn-primary", onclick: `closeModal(); buyProperty(players[0], currentLocations[${p.pos}], true);` } : null)
+                ]);
+            }
+        }
+
+        function buyProperty(p, loc, useCoupon) {
+            let price = useCoupon ? Math.floor(loc.price*0.8) : loc.price;
+            if(useCoupon) p.coupon--;
+            p.money -= price;
+            loc.owner = p.id;
+            document.getElementById(`tile-${p.pos}`).classList.add('has-owner');
+            document.getElementById(`owner-${p.pos}`).style.backgroundColor = p.id===0 ? 'var(--p1-color)' : 'var(--p2-color)';
+            log(`${p.name} 承租 ${loc.name} (-$${price})`);
+            updateUI(p);
+            if (checkBankruptcy(p)) return;
+            endTurn();
+        }
+
+        function askToUpgrade(p, loc) {
+            let cost = Math.floor(loc.price * 0.9);
+            if(p.id === 1) {
+                if(p.money >= cost) doUpgrade(p, loc, cost);
+                else endTurn();
+            } else {
+                showModal(`🏠 回到 ${loc.name}`, `升級費用: <b>$${cost}</b>`, [
+                    { text: "暫不", class: "btn-secondary", onclick: "closeModal(); endTurn();" },
+                    { text: "升級", class: "btn-primary", onclick: `closeModal(); doUpgrade(players[0], currentLocations[${p.pos}], ${cost});` }
+                ]);
+            }
+        }
+
+        function doUpgrade(p, loc, cost) {
+            p.money -= cost;
+            loc.level++;
+            document.getElementById(`stars-${p.pos}`).innerHTML += '<div class="star">★</div>';
+            log(`${p.name} 升級了 ${loc.name}`);
+            updateUI(p);
+            if (checkBankruptcy(p)) return;
+            endTurn();
+        }
+
+        function payRent(p, loc) {
+            let rate = 0.10 + (loc.level - 1) * 0.05;
+            let rent = Math.floor(loc.price * rate);
+            let owner = players[loc.owner];
+            log(`💸 ${p.name} 付租金 $${rent} 給 ${owner.name}`);
+            p.money -= rent;
+            owner.money += rent;
+            updateUI(p);
+            updateUI(owner);
+            if (checkBankruptcy(p)) return;
+            setTimeout(endTurn, 800);
+        }
+
+        function handleChance(p) {
+            if(Math.random() < 0.4) {
+                p.coupon++;
+                log(`${p.name} 獲得優惠券！`);
+                if(p.id===0) showModal("🎉 機會", "獲得 8折 優惠券一張！", [{text:"確定", class:"btn-primary", onclick:"closeModal();endTurn()"}]);
+                else endTurn();
+            } else {
+                let amt = Math.random() > 0.5 ? 500 : -500;
+                p.money += amt;
+                updateUI(p);
+                log(`${p.name} ${amt>0?"意外之財":"錢包遺失"} $${Math.abs(amt)}`);
+                if (checkBankruptcy(p)) return;
+                if(p.id===0) {
+                    showModal(amt>0?"💰 好運":"💸 厄運", amt>0?`獲得 $${Math.abs(amt)}`:`遺失 $${Math.abs(amt)}`, [{text:"確定", class:"btn-primary", onclick:"closeModal();endTurn()"}]);
+                } else {
+                    endTurn();
+                }
+            }
+        }
+
+        function endTurn() {
+            isAnimating = false;
+            turn = (turn + 1) % 2;
+            updateUI(players[0]);
+            if(turn === 0) {
+                document.getElementById('roll-btn').disabled = false;
+                document.getElementById('roll-btn').innerText = "擲骰子";
+            } else {
+                document.getElementById('roll-btn').innerText = "收多易思考中...";
+                setTimeout(playTurn, 1000);
+            }
+        }
+
+        function gameOver() {
+            const human = players[0];
+            const ai = players[1];
+            closeModal();
+            isAnimating = true;
+            document.getElementById('roll-btn').disabled = true;
+
+            if (human.money < 0) {
+                showModal(
+                    "😢 挑戰失敗", 
+                    `<b>失敗了嗎？沒關係！</b><br>快找找有沒有舊的3C可以回收折抵租金。<br>您的資金: $${human.money}`, 
+                    [
+                        { text: "♻️ 3C回收折抵租金 >", class: "modal-btn btn-win", onclick: `window.location.href='${LOSER_LINK}'` },
+                        { text: "🔄 重玩", class: "modal-btn btn-secondary", onclick: "location.reload()" }
+                    ]
+                );
+            } else if (ai.money < 0) {
+                showModal(
+                    "🏆 恭喜獲勝", 
+                    `您擊敗了收多易！獲得首月折扣碼：<br><div class="coupon-box">${DISCOUNT_CODE}</div>請截圖並聯絡我們。`, 
+                    [
+                        { text: "立即領取優惠 >", class: "modal-btn btn-loss", onclick: `window.location.href='${WINNER_LINK}'` }
+                    ]
+                );
+            }
+        }
+
+        function showModal(title, msg, buttons) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-msg').innerHTML = msg;
+            const actionArea = document.getElementById('modal-actions');
+            actionArea.innerHTML = '';
+            buttons.forEach(btn => {
+                if(!btn) return;
+                const b = document.createElement('button');
+                b.className = `modal-btn ${btn.class||''}`;
+                b.innerHTML = btn.text;
+                b.onclick = new Function(btn.onclick);
+                actionArea.appendChild(b);
+            });
+            document.getElementById('modal-overlay').style.display = 'flex';
+        }
+        function closeModal() { document.getElementById('modal-overlay').style.display = 'none'; }
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+        switchRegion('all');
+    </script>
+</body>
+</html>
