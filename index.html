@@ -9,7 +9,6 @@
         :root {
             --brand-orange: #F37021;
             --brand-dark: #2d3436;
-            --bg-color: #f7f9fc;
             --p1-color: #0984e3;
             --p2-color: #d63031;
             --shadow: 0 8px 16px rgba(0,0,0,0.1);
@@ -20,7 +19,11 @@
 
         body {
             font-family: 'Noto Sans TC', sans-serif;
-            background-color: var(--bg-color);
+            background-color: #f0f2f5;
+            /* 恢復倉庫背景圖，並加上淺色遮罩確保文字清晰 */
+            background-image: linear-gradient(rgba(255,255,255,0.92), rgba(255,255,255,0.85)), url('https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80');
+            background-size: cover;
+            background-position: center;
             margin: 0;
             display: flex;
             height: 100vh;
@@ -76,12 +79,11 @@
         }
         .region-btn.active::after { content: '📍'; position: absolute; right: 15px; }
 
-        /* 主遊戲區 */
+        /* 主遊戲區 - 移除背景色，讓 Body 的圖片透出來 */
         .main-content {
             flex: 1; display: flex; flex-direction: column; align-items: center;
             justify-content: center; padding: 10px; position: relative;
-            background-image: radial-gradient(#dfe6e9 1px, transparent 1px);
-            background-size: 20px 20px;
+            background: transparent; 
         }
 
         /* 玩家儀表板美化 */
@@ -115,7 +117,8 @@
         .board {
             display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(6, 1fr);
             gap: 6px; width: 100%; aspect-ratio: 1/1;
-            background-color: #dfe6e9; border: 8px solid white; border-radius: 20px;
+            background-color: rgba(223, 230, 233, 0.9); /* 稍微透明讓背景透出一點 */
+            border: 8px solid white; border-radius: 20px;
             position: relative; box-shadow: 0 20px 40px rgba(0,0,0,0.15); padding: 6px;
         }
 
@@ -308,10 +311,7 @@
             gray: "#dfe6e9"
         };
 
-        // ====== 1. 資料庫更新 (使用您提供的完整列表) ======
-        // 為了讓價格有差異，我寫了隨機價格生成器
-        // 北部偏貴 (2000-4000), 桃竹苗中等 (1500-2500), 中南部親民 (1000-2000)
-        
+        // 資料庫
         const RAW_DATA = {
             north: [
                 "文山萬慶倉庫", "忠孝東二號倉庫", "仁愛二號倉庫", "南門倉庫", "台北車站倉庫", 
@@ -372,7 +372,7 @@
             return false;
         }
 
-        // ====== 隨機選取 14 個據點填滿地圖 ======
+        // 隨機選取 14 個據點
         function getRandomSubarray(arr, size) {
             let shuffled = arr.slice(0), i = arr.length, temp, index;
             while (i--) {
@@ -381,7 +381,6 @@
                 shuffled[index] = shuffled[i];
                 shuffled[i] = temp;
             }
-            // 如果數量不夠，就重複填充
             if(size > arr.length) {
                 let result = [];
                 while(result.length < size) {
@@ -399,18 +398,15 @@
             const titles = {all: "全台混戰", north: "北部都會區", taozhumiao: "桃竹苗生活圈", south: "中南部核心區"};
             document.getElementById('region-display').innerText = titles[regionKey];
 
-            // 隨機選取 14 個地產 (20格 - 6個功能格)
             const selectedProps = getRandomSubarray(POOLS[regionKey], 14);
             
             currentLocations = new Array(20).fill(null);
 
-            // 固定功能格
             currentLocations[0] = { name: "起點", type: "start", price: 0, color: Colors.gray };
             currentLocations[3] = { name: "機會", type: "chance", price: 0, color: Colors.orange };
             currentLocations[8] = { name: "命運", type: "chance", price: 0, color: Colors.orange };
             currentLocations[10] = { name: "休息站", type: "parking", price: 0, color: Colors.gray };
             currentLocations[15] = { name: "門禁遺失", type: "jail", price: 0, color: "#636e72" };
-            // 第18格再加一個機會增加變數
             currentLocations[18] = { name: "機會", type: "chance", price: 0, color: Colors.orange };
 
             let propIdx = 0;
@@ -507,7 +503,6 @@
             box.innerHTML = `<div class="log-entry">> ${msg}</div>` + box.innerHTML;
         }
 
-        // ====== 3. 骰子動畫與位置 (顯示在右側) ======
         function showDiceResult(dice, player) {
             const noti = document.getElementById('dice-notification');
             const valEl = document.getElementById('dice-val');
@@ -525,7 +520,6 @@
             if(isAnimating) return;
             const p = players[turn];
             
-            // AI 自殺機制
             if(p.id === 1) {
                 turnCounter++;
                 if(turnCounter === COMPUTER_DEATH_TURN) {
@@ -541,7 +535,6 @@
             }
 
             const dice = Math.floor(Math.random() * 6) + 1;
-            // 呼叫右側顯示
             showDiceResult(dice, p);
 
             let steps = dice;
